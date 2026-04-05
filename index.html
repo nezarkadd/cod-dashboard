@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COD Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #1D9E75; --green-light: #E1F5EE; --green-dark: #085041;
+    --amber: #BA7517; --amber-light: #FAEEDA;
+    --red: #A32D2D; --red-light: #FCEBEB;
+    --bg: #f8f9fa; --card: #fff; --border: #e5e7eb;
+    --text: #111; --muted: #6b7280;
+    --wa: #25D366; --wa-dark: #128C7E;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* TOP BAR */
+  .topbar { background: var(--green-dark); color: #fff; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .topbar h1 { font-size: 16px; font-weight: 600; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; display: inline-block; margin-right: 4px; }
+  .conn-dot.offline { background: #f87171; }
+
+  /* AUTO BANNER */
+  .auto-bar { background: var(--green-light); border-bottom: 1px solid #9FE1CB; padding: 8px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .auto-bar p { font-size: 12px; color: var(--green-dark); }
+  .toggle-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--green-dark); font-weight: 500; }
+  .toggle { position: relative; width: 38px; height: 22px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .slider-t { position: absolute; inset: 0; background: #ccc; border-radius: 999px; cursor: pointer; transition: .2s; }
+  .slider-t:before { content: ''; position: absolute; height: 16px; width: 16px; left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: .2s; }
+  input:checked + .slider-t { background: var(--green); }
+  input:checked + .slider-t:before { transform: translateX(16px); }
+
+  /* STATS */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 20px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .stat-val { font-size: 26px; font-weight: 600; }
+  .stat-val.amber { color: var(--amber); }
+  .stat-val.green { color: var(--green); }
+  .stat-val.red { color: var(--red); }
+
+  /* FILTERS */
+  .toolbar { display: flex; gap: 8px; padding: 0 20px 12px; flex-wrap: wrap; align-items: center; }
+  .filter-btn { font-size: 12px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; transition: all .15s; }
+  .filter-btn.active { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+  .search-box { margin-left: auto; }
+  .search-box input { font-size: 13px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); width: 200px; outline: none; }
+  .search-box input:focus { border-color: var(--green); }
+
+  /* ORDERS */
+  .orders { padding: 0 20px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .order-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: box-shadow .15s; }
+  .order-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .order-card.new-flash { animation: flashGreen 1s ease; }
+  @keyframes flashGreen { 0%,100% { background: var(--card); } 50% { background: var(--green-light); } }
+
+  .order-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .order-name { font-size: 15px; font-weight: 600; }
+  .order-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .order-right { text-align: right; }
+  .order-price { font-size: 16px; font-weight: 600; }
+  .badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 600; margin-top: 4px; }
+  .badge-pending { background: var(--amber-light); color: var(--amber); }
+  .badge-confirmed { background: var(--green-light); color: var(--green-dark); }
+  .badge-cancelled { background: var(--red-light); color: var(--red); }
+
+  .order-details { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+  .detail { font-size: 12px; color: var(--muted); }
+  .detail strong { color: var(--text); display: block; font-size: 13px; font-weight: 500; }
+
+  .order-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { font-size: 12px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; transition: all .15s; font-weight: 500; display: flex; align-items: center; gap: 5px; }
+  .btn:hover { background: var(--bg); }
+  .btn:active { transform: scale(.97); }
+  .btn-wa { background: var(--wa); border-color: var(--wa); color: #fff; }
+  .btn-wa:hover { background: #1fb855; }
+  .btn-wa2 { background: var(--wa-dark); border-color: var(--wa-dark); color: #fff; }
+  .btn-wa2:hover { background: #0e7a6b; }
+  .btn-confirm { color: var(--green-dark); border-color: var(--green); }
+  .btn-confirm:hover { background: var(--green-light); }
+  .btn-cancel { color: var(--red); }
+  .btn-cancel:hover { background: var(--red-light); }
+
+  /* EMPTY */
+  .empty { text-align: center; padding: 40px; color: var(--muted); font-size: 14px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; right: 20px; background: #1a1a1a; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 13px; transform: translateY(60px); opacity: 0; transition: all .3s; z-index: 999; max-width: 280px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* NOTIF SOUND indicator */
+  .notif-badge { background: #f87171; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 999px; font-weight: 700; }
+
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .order-details { grid-template-columns: 1fr; }
+    .search-box input { width: 140px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📦 COD Dashboard — Maghreb Shop</h1>
+  <div class="topbar-right">
+    <span><span class="conn-dot" id="conn-dot"></span><span id="conn-status">Connexion...</span></span>
+    <span id="notif-count"></span>
+  </div>
+</div>
+
+<div class="auto-bar">
+  <p>🤖 Auto-send WhatsApp: fin tji commande jadida, message kaytwejjed automatically</p>
+  <div class="toggle-wrap">
+    <span id="auto-label">Activé</span>
+    <label class="toggle">
+      <input type="checkbox" id="auto-toggle" checked onchange="toggleAuto()">
+      <span class="slider-t"></span>
+    </label>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-label">Aujourd'hui</div><div class="stat-val" id="s-total">0</div></div>
+  <div class="stat"><div class="stat-label">En attente</div><div class="stat-val amber" id="s-pending">0</div></div>
+  <div class="stat"><div class="stat-label">Confirmées</div><div class="stat-val green" id="s-confirmed">0</div></div>
+  <div class="stat"><div class="stat-label">CA du jour</div><div class="stat-val green" id="s-ca">0 dh</div></div>
+</div>
+
+<div class="toolbar">
+  <button class="filter-btn active" onclick="setFilter('all',this)">Toutes</button>
+  <button class="filter-btn" onclick="setFilter('pending',this)">En attente</button>
+  <button class="filter-btn" onclick="setFilter('confirmed',this)">Confirmées</button>
+  <button class="filter-btn" onclick="setFilter('cancelled',this)">Annulées</button>
+  <div class="search-box"><input type="text" placeholder="🔍 Chercher client, tél..." oninput="searchOrders(this.value)" /></div>
+</div>
+
+<div class="orders" id="orders-list"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+var orders = [];
+var filter = 'all';
+var search = '';
+var autoSend = true;
+var ws;
+var pendingNotif = 0;
+
+function connect() {
+  var protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(protocol + '//' + location.host);
+
+  ws.onopen = function() {
+    document.getElementById('conn-dot').className = 'conn-dot';
+    document.getElementById('conn-status').textContent = 'En ligne';
+  };
+
+  ws.onclose = function() {
+    document.getElementById('conn-dot').className = 'conn-dot offline';
+    document.getElementById('conn-status').textContent = 'Déconnecté — reconnexion...';
+    setTimeout(connect, 3000);
+  };
+
+  ws.onmessage = function(e) {
+    var data = JSON.parse(e.data);
+    if (data.type === 'init') {
+      orders = data.orders;
+      render();
+    } else if (data.type === 'new_order') {
+      orders.unshift(data.order);
+      render();
+      onNewOrder(data.order);
+    } else if (data.type === 'order_updated') {
+      var idx = orders.findIndex(function(o) { return o.id === data.order.id; });
+      if (idx !== -1) orders[idx] = data.order;
+      render();
+    }
+  };
+}
+
+function onNewOrder(order) {
+  pendingNotif++;
+  document.getElementById('notif-count').innerHTML = '<span class="notif-badge">' + pendingNotif + '</span>';
+  showToast('🔔 Commande nouvelle: ' + order.name + ' — ' + order.price);
+  if (autoSend) {
+    setTimeout(function() { openWA(order); }, 800);
+  }
+  // Flash first card
+  setTimeout(function() {
+    var first = document.querySelector('.order-card');
+    if (first) { first.classList.add('new-flash'); setTimeout(function() { first.classList.remove('new-flash'); }, 1000); }
+  }, 100);
+}
+
+function toggleAuto() {
+  autoSend = document.getElementById('auto-toggle').checked;
+  document.getElementById('auto-label').textContent = autoSend ? 'Activé' : 'Désactivé';
+  showToast(autoSend ? '✅ Auto-send activé' : '⏸ Auto-send désactivé');
+}
+
+function setFilter(f, el) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+  el.classList.add('active');
+  render();
+}
+
+function searchOrders(v) { search = v.toLowerCase(); render(); }
+
+function getFiltered() {
+  return orders.filter(function(o) {
+    var mf = filter === 'all' || o.status === filter;
+    var ms = !search || o.name.toLowerCase().includes(search) || (o.phone && o.phone.includes(search)) || o.id.includes(search);
+    return mf && ms;
+  });
+}
+
+function openWA(order) {
+  var phone = '212' + (order.phone || '').replace(/^0/, '');
+  var msg = encodeURIComponent(order.waMessage || buildMsg(order));
+  window.open('https://wa.me/' + phone + '?text=' + msg, '_blank');
+}
+
+function buildMsg(o) {
+  return 'Salam ' + o.name + ' !\n\nChoukran 3la commande dyalek 🙏\n\n📦 Commande ' + o.id + '\n━━━━━━━━━━━\n🛍️ ' + o.product + '\n💰 ' + o.price + '\n📍 ' + o.address + ', ' + o.city + '\n━━━━━━━━━━━\n\nWach katconfirmi? Jawbni b *OUI* 🚀';
+}
+
+function updateStatus(id, status) {
+  fetch('/api/orders/' + encodeURIComponent(id) + '/status', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: status })
+  });
+}
+
+function sendWA(id) {
+  var o = orders.find(function(x) { return x.id === id; });
+  if (o) { openWA(o); showToast('📱 WhatsApp mftah l ' + o.name); }
+}
+
+function sendAndConfirm(id) {
+  var o = orders.find(function(x) { return x.id === id; });
+  if (o) { openWA(o); setTimeout(function() { updateStatus(id, 'confirmed'); }, 500); showToast('✅ Mwebbet + WhatsApp'); }
+}
+
+function confirmOrder(id) { updateStatus(id, 'confirmed'); showToast('✅ Commande confirmée'); }
+function cancelOrder(id) { updateStatus(id, 'cancelled'); showToast('❌ Commande annulée'); }
+
+function updateStats() {
+  var today = orders.filter(function(o) { return o.status !== 'cancelled'; });
+  document.getElementById('s-total').textContent = orders.length;
+  document.getElementById('s-pending').textContent = orders.filter(function(o) { return o.status === 'pending'; }).length;
+  document.getElementById('s-confirmed').textContent = orders.filter(function(o) { return o.status === 'confirmed'; }).length;
+  var ca = orders.filter(function(o) { return o.status === 'confirmed'; })
+    .reduce(function(sum, o) { return sum + parseFloat((o.price || '0').replace(' dh','').replace(',','.')); }, 0);
+  document.getElementById('s-ca').textContent = ca.toFixed(0) + ' dh';
+}
+
+function badge(s) {
+  var map = { pending: ['badge-pending','En attente'], confirmed: ['badge-confirmed','Confirmée'], cancelled: ['badge-cancelled','Annulée'] };
+  var m = map[s] || map.pending;
+  return '<span class="badge ' + m[0] + '">' + m[1] + '</span>';
+}
+
+function render() {
+  updateStats();
+  var list = document.getElementById('orders-list');
+  var filtered = getFiltered();
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty">Machi commandes disponibles</div>';
+    return;
+  }
+  list.innerHTML = filtered.map(function(o) {
+    var isPending = o.status === 'pending';
+    return '<div class="order-card">' +
+      '<div class="order-header">' +
+        '<div><div class="order-name">' + o.name + ' <span style="font-size:12px;font-weight:400;color:var(--muted);">' + o.id + '</span></div>' +
+        '<div class="order-meta">📞 ' + (o.phone||'') + ' &nbsp;·&nbsp; 🏙️ ' + (o.city||'') + ' &nbsp;·&nbsp; 🕐 ' + (o.time||'') + '</div></div>' +
+        '<div class="order-right"><div class="order-price">' + o.price + '</div>' + badge(o.status) + '</div>' +
+      '</div>' +
+      '<div class="order-details">' +
+        '<div class="detail">Produit<strong>' + o.product + '</strong></div>' +
+        '<div class="detail">Adresse<strong>' + (o.address||'') + '</strong></div>' +
+      '</div>' +
+      '<div class="order-actions">' +
+        '<button class="btn btn-wa" onclick="sendWA(\'' + o.id + '\')">📱 WhatsApp</button>' +
+        (isPending ? '<button class="btn btn-wa2" onclick="sendAndConfirm(\'' + o.id + '\')">✅ Envoyer + Confirmer</button>' : '') +
+        (isPending ? '<button class="btn btn-confirm" onclick="confirmOrder(\'' + o.id + '\')">✔ Confirmer</button>' : '') +
+        (isPending ? '<button class="btn btn-cancel" onclick="cancelOrder(\'' + o.id + '\')">✕ Annuler</button>' : '') +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(function() { t.classList.remove('show'); }, 3000);
+}
+
+connect();
+</script>
+</body>
+</html>
